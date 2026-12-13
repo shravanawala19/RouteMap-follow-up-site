@@ -281,10 +281,12 @@
       box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 94, 43, 0.12);
     }
 
-    .phone-frame img {
+    .phone-frame img,
+    .phone-frame video {
       width: 100%;
       display: block;
       border-radius: 20px;
+      background: #0b0c0e;
     }
 
     /* Metrics Strip */
@@ -628,7 +630,10 @@
 
         <div class="hero-phone-wrap">
           <div class="phone-frame">
-            <img src="assets/cover.png" alt="RouteMap Shortcut vs Regular Maps comparison showing 23 minutes saved" />
+            <video autoplay loop muted playsinline controls poster="assets/cover.png" preload="metadata" aria-label="RouteMap v2 product reel video">
+              <source src="assets/routemap-reel-v2.mp4" type="video/mp4" />
+              <img src="assets/cover.png" alt="RouteMap Shortcut vs Regular Maps comparison showing 23 minutes saved" />
+            </video>
           </div>
         </div>
       </div>
