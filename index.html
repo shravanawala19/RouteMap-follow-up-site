@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RouteMap — Offline Shortcut GPS &amp; Hybrid Breadcrumb Navigation</title>
+  <meta name="description" content="Record any shortcut once and follow the exact path again, even without internet. RouteMap blends smart hybrid routing, offline voice turn cues, cached street tiles, live location sharing, and GPX sync." />
+  <link rel="icon" type="image/png" href="assets/routemap-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --bg-elevated: #141517;
+      --bg-card: #191b1f;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --orange: #ff5e2b;
+      --orange-soft: rgba(255, 94, 43, 0.14);
+      --blue: #0a84ff;
+      --blue-soft: rgba(10, 132, 255, 0.14);
+      --green: #30d158;
+      --green-soft: rgba(48, 209, 88, 0.14);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-mono: "JetBrains Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 12, 14, 0.8);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .brand-by {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .brand-by:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 26px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    @media (min-width: 820px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background-color: var(--orange);
+      color: #ffffff;
+      border: 1px solid var(--orange);
+      box-shadow: 0 8px 24px rgba(255, 94, 43, 0.28);
+    }
+
+    .btn-primary:hover {
+      background-color: #ff6e40;
+    }
+
+    .btn-secondary {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 64px;
+      position: relative;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -120px auto auto 50%;
+      transform: translateX(-50%);
+      width: 780px;
+      height: 440px;
+      background: radial-gradient(circle, rgba(255, 94, 43, 0.16) 0%, rgba(10, 132, 255, 0.08) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    @media (min-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      color: var(--orange);
+      background: var(--orange-soft);
+      border: 1px solid rgba(255, 94, 43, 0.28);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      line-height: 1.04;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin-bottom: 22px;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--orange);
+    }
+
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      max-width: 580px;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-phone-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 340px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 28px;
+      padding: 12px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 94, 43, 0.12);
+    }
+
+    .phone-frame img {
+      width: 100%;
+      display: block;
+      border-radius: 20px;
+    }
+
+    /* Metrics Strip */
+    .metrics-bar {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 36px 0;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    @media (min-width: 768px) {
+      .metrics-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .metric-val {
+      font-family: var(--font-serif);
+      font-size: 2.3rem;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .metric-lbl {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* Sections */
+    .section {
+      padding: 84px 0;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--orange);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 400;
+      line-height: 1.12;
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      color: var(--text-secondary);
+      max-width: 660px;
+      font-size: 1.02rem;
+      margin-bottom: 44px;
+    }
+
+    /* Visual Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 820px) {
+      .gallery-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .gallery-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .gallery-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+    }
+
+    .gallery-img-box {
+      background: #0d0e11;
+      padding: 20px 20px 0;
+      display: flex;
+      justify-content: center;
+      height: 360px;
+      overflow: hidden;
+    }
+
+    .gallery-img-box img {
+      width: 100%;
+      max-width: 240px;
+      height: auto;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 16px 16px 0 0;
+      border: 1px solid var(--border);
+      border-bottom: none;
+    }
+
+    .gallery-body {
+      padding: 22px 24px 26px;
+    }
+
+    .gallery-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--orange);
+      margin-bottom: 6px;
+    }
+
+    .gallery-body h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .gallery-body p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 720px) {
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1040px) {
+      .features-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+    }
+
+    .feature-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .feature-badge.orange { background: var(--orange-soft); color: var(--orange); }
+    .feature-badge.blue { background: var(--blue-soft); color: var(--blue); }
+    .feature-badge.green { background: var(--green-soft); color: var(--green); }
+
+    .feature-card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* How It Works */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 820px) {
+      .steps-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .step-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--orange);
+      margin-bottom: 10px;
+    }
+
+    .step-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    .step-card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* CTA Box */
+    .cta-box {
+      background: linear-gradient(135deg, #1a1412 0%, #141720 100%);
+      border: 1px solid rgba(255, 94, 43, 0.3);
+      border-radius: 24px;
+      padding: 48px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    @media (min-width: 860px) {
+      .cta-box {
+        flex-direction: row;
+        align-items: center;
+        padding: 56px 48px;
+      }
+    }
+
+    .cta-box h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+
+    .cta-box p {
+      color: var(--text-secondary);
+      max-width: 560px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <a href="#" class="brand">
+          <img src="assets/routemap-icon.png" alt="RouteMap" />
+          <span>RouteMap</span>
+        </a>
+        <a href="https://avsco.vercel.app/" target="_blank" rel="noopener noreferrer" class="brand-by">by AVSCO ↗</a>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#showcase">Showcase</a>
+        <a href="#features">Capabilities</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="https://avsco.vercel.app/routemap.html" target="_blank" rel="noopener noreferrer">AVSCO Case Study ↗</a>
+      </nav>
+
+      <a href="https://routemap-eight.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+        Open RouteMap App ↗
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="dot"></span>
+            OFFLINE SHORTCUT GPS · SMART HYBRID ROUTING
+          </div>
+          <h1 class="hero-title">
+            Record any shortcut once. Navigate it <em>offline</em> forever.
+          </h1>
+          <p class="hero-desc">
+            Standard navigation apps force you onto main highways and break the moment cellular signal drops. <strong>RouteMap</strong> captures your exact GPS breadcrumb path through unmarked alleys, campuses, trails, and local backroads — and replays it with offline voice cues and cached street tiles.
+          </p>
+
+          <div class="hero-actions">
+            <a href="https://routemap-eight.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding: 14px 26px; font-size: 1rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="3 11 22 2 13 21 11 13 3 11" />
+              </svg>
+              Open RouteMap App ↗
+            </a>
+            <a href="#showcase" class="btn btn-secondary" style="padding: 14px 24px; font-size: 1rem;">
+              Explore Features ↓
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <span>● Live PWA at routemap-eight.vercel.app</span>
+            <span>● Android · iOS · Web</span>
+            <span>● Local SQLite + Cloud + GPX 1.1</span>
+          </div>
+        </div>
+
+        <div class="hero-phone-wrap">
+          <div class="phone-frame">
+            <img src="assets/cover.png" alt="RouteMap Shortcut vs Regular Maps comparison showing 23 minutes saved" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metrics -->
+    <section class="metrics-bar">
+      <div class="container metrics-grid">
+        <div>
+          <div class="metric-val" style="color: var(--orange);">0 Signal</div>
+          <div class="metric-lbl">Offline GPS breadcrumbs, voice turns &amp; cached tiles</div>
+        </div>
+        <div>
+          <div class="metric-val" style="color: var(--green);">Hybrid</div>
+          <div class="metric-lbl">Blends main roads seamlessly into your saved shortcuts</div>
+        </div>
+        <div>
+          <div class="metric-val" style="color: var(--blue);">15–60m</div>
+          <div class="metric-lbl">Configurable off-route alert &amp; shortest-road recovery</div>
+        </div>
+        <div>
+          <div class="metric-val">GPX 1.1</div>
+          <div class="metric-lbl">On-device SQLite privacy, Cloud backup &amp; GPX import/export</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-kicker">REAL PRODUCT ARCHITECTURE</div>
+        <h2 class="section-title">Your local knowledge, turned into turn-by-turn guidance</h2>
+        <p class="section-sub">
+          From capturing raw GPS trails in dead zones to stitching road segments into your private shortcuts, every screen in RouteMap is built for real-world speed.
+        </p>
+
+        <div class="gallery-grid">
+          <article class="gallery-card">
+            <div class="gallery-img-box">
+              <img src="assets/recording.png" alt="RouteMap live shortcut recording UI" />
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-tag">01 / EXACT CAPTURE</div>
+              <h3>One-Tap Shortcut Recording</h3>
+              <p>Tracks real distance, GPS breadcrumbs, and custom landmark pins locally — even with zero mobile data.</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-img-box">
+              <img src="assets/hybrid-routing.png" alt="RouteMap Smart Hybrid Routing A to B Road, B to C Shortcut, C to D Road" />
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-tag">02 / HYBRID ENGINE</div>
+              <h3>Smart Hybrid Routing</h3>
+              <p>Routes you via road to your shortcut entry, follows your exact orange shortcut, then finishes via road.</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-img-box">
+              <img src="assets/cover.png" alt="RouteMap 18m shortcut vs 41m regular maps" />
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-tag">03 / TIME SAVED</div>
+              <h3>Beat Main-Road Detours</h3>
+              <p>Never get forced back onto congested highways. Replay your fastest daily path forward or in reverse.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capabilities -->
+    <section id="features" class="section" style="background: var(--bg-elevated); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+      <div class="container">
+        <div class="section-kicker">CAPABILITIES</div>
+        <h2 class="section-title">Built for unmarked alleys, trails &amp; zero-signal zones</h2>
+        <p class="section-sub">
+          Every feature is engineered to work reliably whether you're online, in airplane mode, or meeting friends across town.
+        </p>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-badge orange">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>
+            </div>
+            <h3>Exact Breadcrumb Recording</h3>
+            <p>Records your true GPS path and custom landmark pins without snapping you back onto nearby highways.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-badge blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
+            </div>
+            <h3>Offline Voice &amp; Cached Tiles</h3>
+            <p>Auto-caches street tiles along new routes and speaks turns and landmark cues completely offline.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-badge green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
+            </div>
+            <h3>Forward, Reverse &amp; Off-Route</h3>
+            <p>Navigate any saved shortcut in reverse, with configurable 15–60m off-route alerts and shortest-road recovery.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-badge blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            </div>
+            <h3>Live Sharing &amp; Meet in the Middle</h3>
+            <p>Share live location links with friends and automatically compute the closest meetup spot between everyone.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-badge orange">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" /></svg>
+            </div>
+            <h3>Local-First &amp; Cloud Sync</h3>
+            <p>Store routes privately in local SQLite storage, or sign in with Google to sync shortcuts across devices.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-badge green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="18" x2="12" y2="12" /><polyline points="9 15 12 12 15 15" /></svg>
+            </div>
+            <h3>GPX 1.1 Import &amp; Export</h3>
+            <p>Export any shortcut as a standard GPX file or import external GPX trails straight into your offline library.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="section">
+      <div class="container">
+        <div class="section-kicker">WORKFLOW</div>
+        <h2 class="section-title">How RouteMap works</h2>
+        <p class="section-sub">Three steps from discovering a shortcut to navigating it hands-free anywhere.</p>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">STEP 01</div>
+            <h3>Record &amp; Drop Pins</h3>
+            <p>Open RouteMap, tap Record, and walk, bike, or drive your shortcut. Drop landmark pins along the way so voice cues announce turns later.</p>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">STEP 02</div>
+            <h3>Cache &amp; Navigate Offline</h3>
+            <p>RouteMap caches street tiles along the route automatically. Replay it forward or in reverse with live compass heading and zero internet required.</p>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">STEP 03</div>
+            <h3>Open the Live App</h3>
+            <p>Launch the RouteMap Progressive Web App right now to record paths, simulate routes, import GPX files, or share your live location.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="section" style="padding-top: 0;">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <h2>Ready to navigate your own shortcuts?</h2>
+            <p>Open the live RouteMap application in your browser — record your first path, test hybrid routing, or import a GPX trail.</p>
+          </div>
+          <a href="https://routemap-eight.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding: 15px 28px; font-size: 1rem;">
+            Open RouteMap App ↗
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 RouteMap · Engineered by <a href="https://avsco.vercel.app/" target="_blank" rel="noopener noreferrer" style="color: var(--text);">AVSCO</a></div>
+      <div class="footer-links">
+        <a href="https://routemap-eight.vercel.app/" target="_blank" rel="noopener noreferrer">Open RouteMap App ↗</a>
+        <a href="https://avsco.vercel.app/routemap.html" target="_blank" rel="noopener noreferrer">AVSCO Case Study ↗</a>
+        <a href="https://avsco.vercel.app/" target="_blank" rel="noopener noreferrer">AVSCO Portal ↗</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
